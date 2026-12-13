@@ -1,12 +1,20 @@
-import '../styles/globals.css'
-import Layout from '../components/layout'
+
+import '../styles/globals.css';
+
+import Layout from '../components/layout';
+import { ThemeProvider } from 'next-themes';
 import { ToastContainer } from 'react-toastify';
-import { ThemeProvider } from 'next-themes'
+
 import 'react-toastify/dist/ReactToastify.css';
 
 function MyApp({ Component, pageProps }) {
   return (
-    <ThemeProvider attribute='class'>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
       <Layout>
         <ToastContainer limit={1} />
         <Component {...pageProps} />
@@ -16,3 +24,4 @@ function MyApp({ Component, pageProps }) {
 }
 
 export default MyApp;
+

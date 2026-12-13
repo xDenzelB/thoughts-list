@@ -1,15 +1,14 @@
-import Nav from './Nav';
-import ThemeSwitcher from './ThemeSwitcher';
 
-export default function Layout({children}) {
+import Nav from './Nav';
+
+export default function Layout({ children }) {
   return (
-    <div className="mx-6 md:max-w-2x1 md:mx-auto font-railway">
-      
+    <div className="min-h-screen bg-stone-100 dark:bg-[#17191F] text-gray-900 dark:text-white transition-colors duration-200">
       <Nav />
-        <ThemeSwitcher />
-      <main>
+
+      <main className="max-w-6xl mx-auto px-4 md:px-8">
         {children}
       </main>
     </div>
-  )
+  );
 }
