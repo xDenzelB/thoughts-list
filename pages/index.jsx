@@ -1,7 +1,7 @@
 
 import Head from 'next/head';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, orderBy, onSnapshot, query } from 'firebase/firestore';
 
 import Message from '../components/message';
@@ -11,6 +11,8 @@ export default function Home() {
   const [allPosts, setAllPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [sortOrder, setSortOrder] = useState('newest');
 
   // Subscribe to real-time Firestore updates
   useEffect(() => {
@@ -39,10 +41,39 @@ export default function Home() {
     return () => unsubscribe();
   }, []);
 
+  // Search and sort posts
+  const filteredPosts = useMemo(() => {
+    const searchTerm = search.trim().toLowerCase();
+
+    const results = allPosts.filter((post) => {
+      const description = (post.description || '').toLowerCase();
+      const username = (post.username || '').toLowerCase();
+
+      return (
+        description.includes(searchTerm) ||
+        username.includes(searchTerm)
+      );
+    });
+
+    return results.sort((a, b) => {
+      const dateA = a.timestamp?.toMillis
+        ? a.timestamp.toMillis()
+        : 0;
+
+      const dateB = b.timestamp?.toMillis
+        ? b.timestamp.toMillis()
+        : 0;
+
+      return sortOrder === 'newest'
+        ? dateB - dateA
+        : dateA - dateB;
+    });
+  }, [allPosts, search, sortOrder]);
+
   return (
     <>
       <Head>
-        <title>Thoughts List | Share Whats on Your Mind</title>
+        <title>Thoughts List | Share What's on Your Mind</title>
         <meta
           name="description"
           content="A place to share your thoughts, connect with people, and explore new perspectives."
@@ -63,7 +94,7 @@ export default function Home() {
             </h1>
 
             <p className="mt-3 text-gray-600 dark:text-gray-400 text-base md:text-lg">
-              A place to share whats on your mind.
+              A place to share what's on your mind.
             </p>
           </header>
 
@@ -90,7 +121,7 @@ export default function Home() {
 
           {/* Feed Header */}
           <section>
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-2xl font-black">
                   Community Feed
@@ -101,8 +132,36 @@ export default function Home() {
               </div>
 
               <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
-                {allPosts.length} Thoughts
+                {filteredPosts.length} of {allPosts.length} Thoughts
               </span>
+            </div>
+
+            {/* Search and Filtering */}
+            <div className="mb-6 flex flex-col sm:flex-row gap-3">
+
+              <div className="relative flex-1">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                  🔍
+                </span>
+
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search thoughts or usernames..."
+                  className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 dark:border-gray-700 dark:bg-[#22252E] dark:text-white"
+                />
+              </div>
+
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 outline-none focus:border-orange-500 dark:border-gray-700 dark:bg-[#22252E] dark:text-white"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+              </select>
+
             </div>
 
             {/* Loading */}
@@ -125,7 +184,7 @@ export default function Home() {
             {!loading && !error && allPosts.length === 0 && (
               <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
                 <h3 className="text-xl font-bold mb-2">
-                  Its quiet in here.
+                  It's quiet in here.
                 </h3>
                 <p className="text-gray-500 dark:text-gray-400 mb-5">
                   Be the first to share a thought with the community.
@@ -139,10 +198,28 @@ export default function Home() {
               </div>
             )}
 
+            {/* No Search Results */}
+            {!loading && !error && allPosts.length > 0 && filteredPosts.length === 0 && (
+              <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
+                <h3 className="text-xl font-bold mb-2">
+                  No thoughts found.
+                </h3>
+                <p className="text-gray-500 dark:text-gray-400 mb-5">
+                  Try another search term.
+                </p>
+                <button
+                  onClick={() => setSearch('')}
+                  className="bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-3 rounded-xl"
+                >
+                  Clear Search
+                </button>
+              </div>
+            )}
+
             {/* Posts */}
-            {!loading && !error && (
+            {!loading && !error && filteredPosts.length > 0 && (
               <div className="space-y-6">
-                {allPosts.map((post) => (
+                {filteredPosts.map((post) => (
                   <Message key={post.id} {...post}>
                     <Link
                       href={{
@@ -171,4 +248,5 @@ export default function Home() {
     </>
   );
 }
+
 
