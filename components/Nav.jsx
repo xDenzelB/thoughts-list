@@ -2,28 +2,55 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { signOut } from 'firebase/auth';
+import {
+  collection,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+  doc,
+  updateDoc,
+} from 'firebase/firestore';
 
-import { auth } from '../utils/firebase';
+import { auth, db } from '../utils/firebase';
 import ThemeSwitcher from './ThemeSwitcher';
 
 export default function Navigation() {
   const [user, loading] = useAuthState(auth);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
 
-  // Close menu when clicking outside
+  const menuRef = useRef(null);
+  const notificationsRef = useRef(null);
+  const router = useRouter();
+
+  // Close dropdowns when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target)
+      ) {
         setMenuOpen(false);
+      }
+
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target)
+      ) {
+        setNotificationsOpen(false);
       }
     };
 
     const handleEscape = (event) => {
       if (event.key === 'Escape') {
         setMenuOpen(false);
+        setNotificationsOpen(false);
       }
     };
 
@@ -36,13 +63,128 @@ export default function Navigation() {
     };
   }, []);
 
+  // Listen to the current user's notifications
+  useEffect(() => {
+    if (loading) return;
+
+    if (!user) {
+      setNotifications([]);
+      setNotificationsLoading(false);
+      return;
+    }
+
+    setNotificationsLoading(true);
+
+    const notificationsRef = collection(
+      db,
+      'notifications',
+      user.uid,
+      'items'
+    );
+
+    const notificationsQuery = query(
+      notificationsRef,
+      orderBy('createdAt', 'desc'),
+      limit(20)
+    );
+
+    const unsubscribe = onSnapshot(
+      notificationsQuery,
+      (snapshot) => {
+        setNotifications(
+          snapshot.docs.map((document) => ({
+            id: document.id,
+            ...document.data(),
+          }))
+        );
+
+        setNotificationsLoading(false);
+      },
+      (error) => {
+        console.error('Notification listener error:', error);
+        setNotificationsLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user, loading]);
+
+  const unreadCount = notifications.filter(
+    (notification) => !notification.read
+  ).length;
+
   const handleSignOut = async () => {
     try {
       await signOut(auth);
       setMenuOpen(false);
+      setNotificationsOpen(false);
     } catch (error) {
       console.error('Sign out error:', error);
     }
+  };
+
+  
+const openNotification = async (notification) => {
+  try {
+    if (!notification.read) {
+      const notificationRef = doc(
+        db,
+        "notifications",
+        user.uid,
+        "items",
+        notification.id
+      );
+
+      await updateDoc(notificationRef, {
+        read: true,
+      });
+    }
+
+    setNotificationsOpen(false);
+
+    if (notification.type === "follow") {
+      router.push(`/profile/${notification.actorUid}`);
+    } else if (
+      ["like", "comment"].includes(notification.type) &&
+      notification.postId
+    ) {
+      router.push(`/${notification.postId}`);
+    }
+  } catch (error) {
+    console.error("Unable to open notification:", error);
+  }
+};
+
+
+  const getNotificationText = (notification) => {
+  if (notification.type === "follow") {
+    return "started following you";
+  }
+
+  if (notification.type === "like") {
+    return "liked your thought";
+  }
+
+  if (notification.type === "comment") {
+    return "commented on your thought";
+  }
+
+  return "interacted with you";
+};
+
+  const formatNotificationDate = (timestamp) => {
+    if (!timestamp) return 'Just now';
+
+    const date = timestamp.toDate
+      ? timestamp.toDate()
+      : new Date(timestamp);
+
+    return date.toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   };
 
   return (
@@ -96,10 +238,120 @@ export default function Navigation() {
                 <span className="sm:hidden">+ Post</span>
               </Link>
 
+              {/* Notifications */}
+              <div className="relative" ref={notificationsRef}>
+                <button
+                  onClick={() => {
+                    setNotificationsOpen(!notificationsOpen);
+                    setMenuOpen(false);
+                  }}
+                  aria-label={`Notifications, ${unreadCount} unread`}
+                  aria-expanded={notificationsOpen}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-800"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    className="h-6 w-6"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M10 21h4"
+                    />
+                  </svg>
+
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notificationsOpen && (
+                  <div className="absolute right-0 mt-3 w-[min(340px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-[#20232B]">
+
+                    <div className="flex items-center justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-700">
+                      <h2 className="font-bold text-gray-900 dark:text-white">
+                        Notifications
+                      </h2>
+
+                      <span className="text-xs text-gray-500">
+                        {unreadCount} unread
+                      </span>
+                    </div>
+
+                    <div className="max-h-96 overflow-y-auto">
+                      {notificationsLoading ? (
+                        <p className="p-6 text-center text-sm text-gray-500">
+                          Loading notifications...
+                        </p>
+                      ) : notifications.length === 0 ? (
+                        <p className="p-6 text-center text-sm text-gray-500">
+                          You're all caught up!
+                        </p>
+                      ) : (
+                        notifications.map((notification) => (
+                          <button
+                            key={notification.id}
+                            onClick={() =>
+                              openNotification(notification)
+                            }
+                            className={`flex w-full items-start gap-3 border-b border-gray-100 px-4 py-4 text-left transition hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 ${
+                              !notification.read
+                                ? 'bg-orange-50/60 dark:bg-orange-950/10'
+                                : ''
+                            }`}
+                          >
+                            <img
+                              src={
+                                notification.actorAvatar ||
+                                '/default-avatar.png'
+                              }
+                              alt=""
+                              className="h-10 w-10 shrink-0 rounded-full object-cover"
+                            />
+
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm text-gray-800 dark:text-gray-100">
+                                <strong>
+                                  {notification.actorName || 'Someone'}
+                                </strong>{' '}
+                                {getNotificationText(notification)}
+                              </span>
+
+                              <span className="mt-1 block text-xs text-gray-500">
+                                {formatNotificationDate(
+                                  notification.createdAt
+                                )}
+                              </span>
+                            </span>
+
+                            {!notification.read && (
+                              <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-orange-500" />
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Profile Dropdown */}
               <div className="relative" ref={menuRef}>
                 <button
-                  onClick={() => setMenuOpen(!menuOpen)}
+                  onClick={() => {
+                    setMenuOpen(!menuOpen);
+                    setNotificationsOpen(false);
+                  }}
                   aria-label="Open profile menu"
                   aria-expanded={menuOpen}
                   aria-haspopup="true"
@@ -168,5 +420,6 @@ export default function Navigation() {
     </header>
   );
 }
+
 
 

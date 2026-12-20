@@ -2,25 +2,42 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { collection, orderBy, onSnapshot, query } from 'firebase/firestore';
+import {
+  collection,
+  orderBy,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
+import { useAuthState } from 'react-firebase-hooks/auth';
 
 import Message from '../components/message';
-import { db } from '../utils/firebase';
+import { auth, db } from '../utils/firebase';
 
 export default function Home() {
+  const [user, authLoading] = useAuthState(auth);
+
   const [allPosts, setAllPosts] = useState([]);
+  const [followingIds, setFollowingIds] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [followingLoading, setFollowingLoading] = useState(true);
   const [error, setError] = useState('');
+  const [followingError, setFollowingError] = useState('');
+
+  const [activeFeed, setActiveFeed] = useState('forYou');
   const [search, setSearch] = useState('');
   const [sortOrder, setSortOrder] = useState('newest');
 
-  // Subscribe to real-time Firestore updates
+  // Subscribe to all public posts
   useEffect(() => {
-    const collectionRef = collection(db, 'posts');
-    const q = query(collectionRef, orderBy('timestamp', 'desc'));
+    const postsRef = collection(db, 'posts');
+    const postsQuery = query(
+      postsRef,
+      orderBy('timestamp', 'desc')
+    );
 
     const unsubscribe = onSnapshot(
-      q,
+      postsQuery,
       (snapshot) => {
         setAllPosts(
           snapshot.docs.map((document) => ({
@@ -28,6 +45,7 @@ export default function Home() {
             id: document.id,
           }))
         );
+
         setLoading(false);
         setError('');
       },
@@ -41,7 +59,49 @@ export default function Home() {
     return () => unsubscribe();
   }, []);
 
-  // Search and sort posts
+  // Subscribe to accounts the current user follows
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!user) {
+      setFollowingIds([]);
+      setFollowingLoading(false);
+      setFollowingError('');
+      return;
+    }
+
+    setFollowingLoading(true);
+
+    const followsRef = collection(db, 'follows');
+    const followsQuery = query(
+      followsRef,
+      where('followerUid', '==', user.uid)
+    );
+
+    const unsubscribe = onSnapshot(
+      followsQuery,
+      (snapshot) => {
+        const followedUsers = snapshot.docs.map(
+          (document) => document.data().followingUid
+        );
+
+        setFollowingIds(followedUsers);
+        setFollowingLoading(false);
+        setFollowingError('');
+      },
+      (err) => {
+        console.error('Error loading following list:', err);
+        setFollowingError(
+          'Unable to load the accounts you follow.'
+        );
+        setFollowingLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user, authLoading]);
+
+  // Filter and sort posts based on selected feed
   const filteredPosts = useMemo(() => {
     const searchTerm = search.trim().toLowerCase();
 
@@ -49,10 +109,15 @@ export default function Home() {
       const description = (post.description || '').toLowerCase();
       const username = (post.username || '').toLowerCase();
 
-      return (
+      const matchesSearch =
         description.includes(searchTerm) ||
-        username.includes(searchTerm)
-      );
+        username.includes(searchTerm);
+
+      const matchesFeed =
+        activeFeed === 'forYou' ||
+        followingIds.includes(post.user);
+
+      return matchesSearch && matchesFeed;
     });
 
     return results.sort((a, b) => {
@@ -68,7 +133,25 @@ export default function Home() {
         ? dateB - dateA
         : dateA - dateB;
     });
-  }, [allPosts, search, sortOrder]);
+  }, [
+    allPosts,
+    search,
+    sortOrder,
+    activeFeed,
+    followingIds,
+  ]);
+
+  const feedLoading =
+    loading ||
+    (activeFeed === 'following' &&
+      (authLoading || followingLoading));
+
+  const feedError =
+    error ||
+    (activeFeed === 'following' ? followingError : '');
+
+  const feedTitle =
+    activeFeed === 'forYou' ? 'For You' : 'Following';
 
   return (
     <>
@@ -119,7 +202,7 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Feed Header */}
+          {/* Feed */}
           <section>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
               <div>
@@ -132,13 +215,37 @@ export default function Home() {
               </div>
 
               <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
-                {filteredPosts.length} of {allPosts.length} Thoughts
+                {filteredPosts.length} Thoughts
               </span>
             </div>
 
-            {/* Search and Filtering */}
-            <div className="mb-6 flex flex-col sm:flex-row gap-3">
+            {/* Feed Tabs */}
+            <div className="mb-6 flex gap-2 border-b border-gray-200 dark:border-gray-700">
+              <button
+                onClick={() => setActiveFeed('forYou')}
+                className={`px-5 py-3 font-bold text-sm border-b-2 transition-colors ${
+                  activeFeed === 'forYou'
+                    ? 'border-orange-500 text-orange-600 dark:text-orange-400'
+                    : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                For You
+              </button>
 
+              <button
+                onClick={() => setActiveFeed('following')}
+                className={`px-5 py-3 font-bold text-sm border-b-2 transition-colors ${
+                  activeFeed === 'following'
+                    ? 'border-orange-500 text-orange-600 dark:text-orange-400'
+                    : 'border-transparent text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Following
+              </button>
+            </div>
+
+            {/* Search and Sorting */}
+            <div className="mb-6 flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                   🔍
@@ -161,11 +268,10 @@ export default function Home() {
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
               </select>
-
             </div>
 
             {/* Loading */}
-            {loading && (
+            {feedLoading && (
               <div className="bg-white dark:bg-[#22252E] rounded-2xl p-8 text-center">
                 <p className="text-gray-500 dark:text-gray-400">
                   Loading thoughts...
@@ -174,66 +280,122 @@ export default function Home() {
             )}
 
             {/* Error */}
-            {!loading && error && (
+            {!feedLoading && feedError && (
               <div className="bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 rounded-xl p-5">
-                {error}
+                {feedError}
               </div>
             )}
 
-            {/* Empty Feed */}
-            {!loading && !error && allPosts.length === 0 && (
-              <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
-                <h3 className="text-xl font-bold mb-2">
-                  It's quiet in here.
-                </h3>
-                <p className="text-gray-500 dark:text-gray-400 mb-5">
-                  Be the first to share a thought with the community.
-                </p>
-                <Link
-                  href="/post"
-                  className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-3 rounded-xl"
-                >
-                  Create your first thought
-                </Link>
-              </div>
-            )}
+            {/* Sign-in prompt */}
+            {!feedLoading &&
+              !feedError &&
+              activeFeed === 'following' &&
+              !user && (
+                <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-xl font-bold mb-2">
+                    Your feed is waiting.
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-5">
+                    Sign in to see thoughts from people you follow.
+                  </p>
+                  <Link
+                    href="/auth/login"
+                    className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-3 rounded-xl"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              )}
 
-            {/* No Search Results */}
-            {!loading && !error && allPosts.length > 0 && filteredPosts.length === 0 && (
-              <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
-                <h3 className="text-xl font-bold mb-2">
-                  No thoughts found.
-                </h3>
-                <p className="text-gray-500 dark:text-gray-400 mb-5">
-                  Try another search term.
-                </p>
-                <button
-                  onClick={() => setSearch('')}
-                  className="bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-3 rounded-xl"
-                >
-                  Clear Search
-                </button>
-              </div>
-            )}
+            {/* No followed accounts */}
+            {!feedLoading &&
+              !feedError &&
+              user &&
+              activeFeed === 'following' &&
+              followingIds.length === 0 && (
+                <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-xl font-bold mb-2">
+                    Your circle starts here.
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400">
+                    Follow people to see their thoughts in this feed.
+                  </p>
+                </div>
+              )}
+
+            {/* Empty public feed */}
+            {!feedLoading &&
+              !feedError &&
+              activeFeed === 'forYou' &&
+              allPosts.length === 0 && (
+                <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-xl font-bold mb-2">
+                    It's quiet in here.
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-5">
+                    Be the first to share a thought with the community.
+                  </p>
+                  <Link
+                    href="/post"
+                    className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-3 rounded-xl"
+                  >
+                    Create your first thought
+                  </Link>
+                </div>
+              )}
+
+            {/* No search results / no posts from followed users */}
+            {!feedLoading &&
+              !feedError &&
+              user &&
+              filteredPosts.length === 0 &&
+              (activeFeed === 'following'
+                ? followingIds.length > 0
+                : allPosts.length > 0) && (
+                <div className="bg-white dark:bg-[#22252E] rounded-2xl p-10 text-center border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-xl font-bold mb-2">
+                    {search
+                      ? 'No thoughts found.'
+                      : activeFeed === 'following'
+                      ? 'No thoughts yet.'
+                      : 'No thoughts found.'}
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 mb-5">
+                    {search
+                      ? 'Try another search term.'
+                      : 'The people you follow have not shared any thoughts yet.'}
+                  </p>
+                  {search && (
+                    <button
+                      onClick={() => setSearch('')}
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-3 rounded-xl"
+                    >
+                      Clear Search
+                    </button>
+                  )}
+                </div>
+              )}
 
             {/* Posts */}
-            {!loading && !error && filteredPosts.length > 0 && (
-              <div className="space-y-6">
-                {filteredPosts.map((post) => (
-                  <Message key={post.id} {...post}>
-                    <Link
-                      href={{
-                        pathname: `/${post.id}`,
-                        query: { ...post },
-                      }}
-                      className="inline-flex items-center justify-center bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2 rounded-xl transition-colors"
-                    >
-                      {post.comments?.length || 0} Comments
-                    </Link>
-                  </Message>
-                ))}
-              </div>
-            )}
+            {!feedLoading &&
+              !feedError &&
+              filteredPosts.length > 0 && (
+                <div className="space-y-6">
+                  {filteredPosts.map((post) => (
+                    <Message key={post.id} {...post}>
+                      <Link
+                        href={{
+                          pathname: `/${post.id}`,
+                          query: { ...post },
+                        }}
+                        className="inline-flex items-center justify-center bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2 rounded-xl transition-colors"
+                      >
+                        {post.comments?.length || 0} Comments
+                      </Link>
+                    </Message>
+                  ))}
+                </div>
+              )}
           </section>
 
           {/* Footer */}
@@ -248,5 +410,6 @@ export default function Home() {
     </>
   );
 }
+
 
 

@@ -6,11 +6,15 @@ import { auth, db } from "../utils/firebase";
 import { toast } from "react-toastify";
 
 import {
+  addDoc,
   arrayUnion,
+  collection,
+  doc,
+  getDoc,
   onSnapshot,
+  serverTimestamp,
   Timestamp,
   updateDoc,
-  doc,
 } from "firebase/firestore";
 
 export default function Details() {
@@ -94,6 +98,7 @@ export default function Details() {
     try {
       const docRef = doc(db, "posts", postId);
 
+      // Save the comment
       await updateDoc(docRef, {
         comments: arrayUnion({
           message: trimmedMessage,
@@ -105,13 +110,48 @@ export default function Details() {
       });
 
       setMessage("");
-
       toast.success("Comment added!");
 
+      // Notify the post author, but not when commenting on your own post
+      if (post.user && post.user !== currentUser.uid) {
+        try {
+          const actorSnap = await getDoc(
+            doc(db, "users", currentUser.uid)
+          );
+
+          const actorProfile = actorSnap.exists()
+            ? actorSnap.data()
+            : {};
+
+          await addDoc(
+            collection(db, "notifications", post.user, "items"),
+            {
+              type: "comment",
+              actorUid: currentUser.uid,
+              actorName:
+                actorProfile.username ||
+                currentUser.displayName ||
+                currentUser.email ||
+                "Someone",
+              actorAvatar:
+                actorProfile.avatar ||
+                currentUser.photoURL ||
+                "",
+              postId: postId,
+              createdAt: serverTimestamp(),
+              read: false,
+            }
+          );
+        } catch (notificationError) {
+          console.error(
+            "Comment notification failed:",
+            notificationError
+          );
+        }
+      }
     } catch (error) {
       console.error("Error submitting comment:", error);
       toast.error("Unable to submit your comment.");
-
     } finally {
       setSubmitting(false);
     }
@@ -131,6 +171,7 @@ export default function Details() {
         <h2 className="text-xl font-bold text-gray-900 dark:text-white">
           Thought not found.
         </h2>
+
         <button
           onClick={() => router.push("/")}
           className="mt-4 rounded-xl bg-[#EA6347] px-5 py-2 text-white"
@@ -255,3 +296,4 @@ export default function Details() {
     </div>
   );
 }
+
