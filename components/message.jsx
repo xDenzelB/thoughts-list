@@ -1,6 +1,4 @@
 
-
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -18,6 +16,7 @@ import {
 import { useAuthState } from "react-firebase-hooks/auth";
 
 import { auth, db } from "../utils/firebase";
+import Avatar from "./avatar";
 
 export default function Message({
   id,
@@ -209,15 +208,15 @@ export default function Message({
                 aria-label={`View ${username || "user"}'s profile`}
                 className="shrink-0 rounded-full outline-none transition hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
               >
-                <img
-                  src={avatar || "/Light.png"}
+                <Avatar
+                  src={avatar}
                   alt={`${username || "User"}'s profile`}
                   className="h-10 w-10 rounded-full border-2 border-[var(--border)] object-cover transition group-hover:border-[var(--accent)] sm:h-12 sm:w-12"
                 />
               </Link>
             ) : (
-              <img
-                src={avatar || "/Light.png"}
+              <Avatar
+                src={avatar}
                 alt="User profile"
                 className="h-10 w-10 shrink-0 rounded-full border-2 border-[var(--border)] object-cover sm:h-12 sm:w-12"
               />
