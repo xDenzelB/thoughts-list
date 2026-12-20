@@ -339,7 +339,7 @@ export default function Navigation() {
                         <div className="px-5 py-10 text-center">
                           <div className="mb-3 text-3xl">✳</div>
                           <p className="text-sm font-bold text-[var(--foreground)]">
-                            You're all caught up!
+                            You&apos;re all caught up!
                           </p>
                           <p className="mt-1 text-xs text-[var(--muted)]">
                             New activity will show up here.
