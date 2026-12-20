@@ -1,5 +1,4 @@
 
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -89,175 +88,184 @@ export default function Message({
   }, [id, currentUser]);
 
   // Like or unlike a thought
-  
-const handleLike = async () => {
-  if (!currentUser || !id || likeLoading) return;
+  const handleLike = async () => {
+    if (!currentUser || !id || likeLoading) return;
 
-  setLikeLoading(true);
-  setLikeError("");
+    setLikeLoading(true);
+    setLikeError("");
 
-  const likeId = `${id}_${currentUser.uid}`;
-  const likeRef = doc(db, "likes", likeId);
+    const likeId = `${id}_${currentUser.uid}`;
+    const likeRef = doc(db, "likes", likeId);
 
-  try {
-    if (isLiked) {
-      await deleteDoc(likeRef);
-    } else {
-      // Save the like
-      await setDoc(likeRef, {
-        postId: id,
-        userId: currentUser.uid,
-        createdAt: serverTimestamp(),
-      });
+    try {
+      if (isLiked) {
+        await deleteDoc(likeRef);
+      } else {
+        await setDoc(likeRef, {
+          postId: id,
+          userId: currentUser.uid,
+          createdAt: serverTimestamp(),
+        });
 
-      // Don't notify someone when they like their own post
-      if (user && user !== currentUser.uid) {
-        try {
-          const actorSnap = await getDoc(
-            doc(db, "users", currentUser.uid)
-          );
+        // Don't notify someone when they like their own post
+        if (user && user !== currentUser.uid) {
+          try {
+            const actorSnap = await getDoc(
+              doc(db, "users", currentUser.uid)
+            );
 
-          const actorProfile = actorSnap.exists()
-            ? actorSnap.data()
-            : {};
+            const actorProfile = actorSnap.exists()
+              ? actorSnap.data()
+              : {};
 
-          await addDoc(
-            collection(db, "notifications", user, "items"),
-            {
-              type: "like",
-              actorUid: currentUser.uid,
-              actorName:
-                actorProfile.username ||
-                currentUser.displayName ||
-                currentUser.email ||
-                "Someone",
-              actorAvatar:
-                actorProfile.avatar ||
-                currentUser.photoURL ||
-                "",
-              postId: id,
-              createdAt: serverTimestamp(),
-              read: false,
-            }
-          );
-        } catch (notificationError) {
-          console.error(
-            "Like notification failed:",
-            notificationError
-          );
+            await addDoc(
+              collection(db, "notifications", user, "items"),
+              {
+                type: "like",
+                actorUid: currentUser.uid,
+                actorName:
+                  actorProfile.username ||
+                  currentUser.displayName ||
+                  currentUser.email ||
+                  "Someone",
+                actorAvatar:
+                  actorProfile.avatar ||
+                  currentUser.photoURL ||
+                  "",
+                postId: id,
+                createdAt: serverTimestamp(),
+                read: false,
+              }
+            );
+          } catch (notificationError) {
+            console.error(
+              "Like notification failed:",
+              notificationError
+            );
+          }
         }
       }
+    } catch (error) {
+      console.error("Like action error:", error);
+      setLikeError("Unable to update like. Please try again.");
+    } finally {
+      setLikeLoading(false);
     }
-  } catch (error) {
-    console.error("Like action error:", error);
-    setLikeError("Unable to update like. Please try again.");
-  } finally {
-    setLikeLoading(false);
-  }
-};
-
+  };
 
   return (
-    <article className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md dark:border-[#353844] dark:bg-[#22252E] sm:p-6">
+    <article className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
 
-      {/* User information */}
-      {user ? (
-        <Link
-          href={`/profile/${user}`}
-          className="inline-flex items-center gap-3 rounded-lg outline-none transition hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[#EA6347]"
-        >
-          <img
-            src={avatar || "/Light.png"}
-            alt={`${username || "User"}'s profile`}
-            className="h-11 w-11 rounded-full border border-gray-200 object-cover dark:border-gray-700"
-          />
+      {/* Accent detail */}
+      <div className="h-1 w-full bg-gradient-to-r from-[var(--accent)] via-[var(--accent-hover)] to-transparent opacity-80" />
 
-          <div className="min-w-0 text-left">
-            <h2 className="truncate text-sm font-bold text-gray-900 dark:text-white">
-              {username || "Anonymous"}
-            </h2>
+      <div className="p-5 sm:p-7">
 
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {formatDate()}
-            </p>
+        {/* Post header */}
+        <div className="flex items-center justify-between gap-3">
+
+          <div className="flex min-w-0 items-center gap-3">
+            {user ? (
+              <Link
+                href={`/profile/${user}`}
+                className="shrink-0 rounded-full outline-none transition hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              >
+                <img
+                  src={avatar || "/Light.png"}
+                  alt={`${username || "User"}'s profile`}
+                  className="h-12 w-12 rounded-full border-2 border-[var(--border)] object-cover transition group-hover:border-[var(--accent)]"
+                />
+              </Link>
+            ) : (
+              <img
+                src={avatar || "/Light.png"}
+                alt="User profile"
+                className="h-12 w-12 rounded-full border-2 border-[var(--border)] object-cover"
+              />
+            )}
+
+            <div className="min-w-0">
+              {user ? (
+                <Link
+                  href={`/profile/${user}`}
+                  className="block truncate text-sm font-extrabold text-[var(--foreground)] transition hover:text-[var(--accent)]"
+                >
+                  {username || "Anonymous"}
+                </Link>
+              ) : (
+                <h2 className="truncate text-sm font-extrabold text-[var(--foreground)]">
+                  {username || "Anonymous"}
+                </h2>
+              )}
+
+              <p className="mt-1 text-xs font-medium text-[var(--muted)]">
+                {formatDate()}
+              </p>
+            </div>
           </div>
-        </Link>
-      ) : (
-        <div className="flex items-center gap-3">
-          <img
-            src={avatar || "/Light.png"}
-            alt="User profile"
-            className="h-11 w-11 rounded-full border border-gray-200 object-cover dark:border-gray-700"
-          />
 
-          <div>
-            <h2 className="text-sm font-bold text-gray-900 dark:text-white">
-              {username || "Anonymous"}
-            </h2>
+          <span className="shrink-0 rounded-full border border-[var(--border)] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-[var(--muted)]">
+            Thought
+          </span>
+        </div>
 
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {formatDate()}
-            </p>
+        {/* Thought content */}
+        <div className="py-7 sm:py-8">
+          <p className="whitespace-pre-wrap break-words text-base font-medium leading-8 tracking-[0.01em] text-[var(--foreground)] sm:text-lg sm:leading-9">
+            {description}
+          </p>
+        </div>
+
+        {/* Interaction bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+
+          <div className="flex items-center gap-3">
+
+            <button
+              type="button"
+              onClick={handleLike}
+              disabled={!currentUser || likeLoading || !likesLoaded}
+              aria-label={isLiked ? "Unlike thought" : "Like thought"}
+              aria-pressed={isLiked}
+              title={
+                !currentUser
+                  ? "Sign in to like this thought"
+                  : isLiked
+                  ? "Unlike"
+                  : "Like"
+              }
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all duration-200 ${
+                isLiked
+                  ? "bg-red-50 text-red-500 dark:bg-red-950/40"
+                  : "bg-[var(--background)] text-[var(--muted)] hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+              } disabled:cursor-not-allowed disabled:opacity-50`}
+            >
+              <span className={`text-xl leading-none transition-transform ${isLiked ? "scale-110" : "group-hover:scale-110"}`}>
+                {isLiked ? "♥" : "♡"}
+              </span>
+
+              <span>
+                {likesLoaded ? likeCount : "..."}
+              </span>
+
+              <span className="hidden sm:inline">
+                {likeCount === 1 ? "Like" : "Likes"}
+              </span>
+            </button>
+
+            {likeError && (
+              <p className="text-xs text-red-500">
+                {likeError}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {children}
           </div>
         </div>
-      )}
-
-      {/* Thought content */}
-      <div className="py-5">
-        <p className="whitespace-pre-wrap break-words text-base leading-7 text-gray-700 dark:text-gray-200">
-          {description}
-        </p>
       </div>
-
-      {/* Like controls */}
-      <div className="flex items-center gap-3 border-t border-gray-100 pt-4 dark:border-gray-700">
-
-        <button
-          type="button"
-          onClick={handleLike}
-          disabled={!currentUser || likeLoading || !likesLoaded}
-          aria-label={isLiked ? "Unlike thought" : "Like thought"}
-          aria-pressed={isLiked}
-          title={
-            !currentUser
-              ? "Sign in to like this thought"
-              : isLiked
-              ? "Unlike"
-              : "Like"
-          }
-          className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-            isLiked
-              ? "bg-red-50 text-red-500 dark:bg-red-950/40"
-              : "text-gray-500 hover:bg-gray-100 hover:text-red-500 dark:text-gray-400 dark:hover:bg-gray-700"
-          } disabled:cursor-not-allowed disabled:opacity-60`}
-        >
-          <span className="text-xl leading-none">
-            {isLiked ? "♥" : "♡"}
-          </span>
-
-          <span>
-            {likesLoaded ? likeCount : "..."}
-          </span>
-        </button>
-
-        <span className="text-xs text-gray-400">
-          {likeCount === 1 ? "Like" : "Likes"}
-        </span>
-      </div>
-
-      {likeError && (
-        <p className="mt-2 text-xs text-red-500">
-          {likeError}
-        </p>
-      )}
-
-      {/* Existing comments and actions */}
-      {children && (
-        <div className="mt-3 border-t border-gray-100 pt-4 dark:border-gray-700">
-          {children}
-        </div>
-      )}
-
     </article>
   );
 }
+

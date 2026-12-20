@@ -56,8 +56,13 @@ a {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
+}
+
+button {
+  cursor: pointer;
 }
 
 /* Reusable components */
@@ -67,6 +72,10 @@ textarea {
     @apply rounded-2xl border p-5 shadow-sm transition-all duration-200;
     background-color: var(--surface);
     border-color: var(--border);
+  }
+
+  .thought-card:hover {
+    @apply shadow-md;
   }
 
   .primary-button {
@@ -83,6 +92,24 @@ textarea {
   }
 }
 
+/* Selection color */
+
+::selection {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Smooth transitions */
+
+input,
+textarea,
+select,
+button,
+a {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
+}
 
 
 
