@@ -379,7 +379,7 @@ export default function Login() {
             </div>
 
             <p className="mt-8 text-center text-[11px] leading-relaxed text-[var(--muted)] sm:mt-10 sm:text-xs">
-              By joining Thoughts List, you're joining a community
+              By joining Thoughts List, you&apos;re joining a community
               built around sharing ideas and connecting with others.
             </p>
 
@@ -389,5 +389,3 @@ export default function Login() {
     </main>
   );
 }
-
-

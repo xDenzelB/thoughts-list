@@ -316,7 +316,7 @@ export default function Profile() {
           </h1>
 
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--muted)]">
-            This user doesn't have a profile or public thoughts yet.
+            This user doesn&apos;t have a profile or public thoughts yet.
           </p>
 
           <Link
@@ -471,7 +471,7 @@ export default function Profile() {
           <div className="mb-6 flex flex-col gap-2 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <p className="mb-2 text-[10px] font-black uppercase tracking-[0.2em] text-[var(--accent)] sm:text-xs">
-                What they're thinking
+                What they&apos;re thinking
               </p>
 
               <h2 className="text-3xl font-black tracking-tight sm:text-4xl">

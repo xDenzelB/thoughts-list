@@ -166,7 +166,7 @@ export default function Dashboard() {
 
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-base">
                 Your ideas, your conversations, your community.
-                Here's a look at everything you've shared.
+                Here&apos;s a look at everything you&apos;ve shared.
               </p>
             </div>
 
@@ -257,7 +257,7 @@ export default function Dashboard() {
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                Manage everything you've shared with the community.
+                Manage everything you&apos;ve shared with the community.
               </p>
             </div>
 
@@ -302,7 +302,7 @@ export default function Dashboard() {
               </h3>
 
               <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-[var(--muted)]">
-                You haven't shared a thought yet. Put your first idea
+                You haven&apos;t shared a thought yet. Put your first idea
                 out there and start a conversation.
               </p>
 

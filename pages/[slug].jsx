@@ -226,7 +226,7 @@ export default function Details() {
           </h1>
 
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-            Every thought has a story. Here's where the conversation continues.
+            Every thought has a story. Here&apos;s where the conversation continues.
           </p>
         </header>
 
@@ -252,7 +252,7 @@ export default function Details() {
             </p>
 
             <h2 className="text-xl font-black tracking-tight sm:text-2xl">
-              What's your take?
+              What&apos;s your take?
             </h2>
 
             <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">

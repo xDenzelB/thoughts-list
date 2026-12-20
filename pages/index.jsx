@@ -343,7 +343,7 @@ export default function Home() {
                 </p>
 
                 <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                  What's on your mind?
+                  What&apos;s on your mind?
                 </h2>
 
                 <p className="mt-2 text-sm text-white/80">
@@ -376,7 +376,7 @@ export default function Home() {
                 </h2>
 
                 <p className="mt-2 text-sm text-[var(--muted)]">
-                  Discover what's happening around the community.
+                  Discover what&apos;s happening around the community.
                 </p>
               </div>
 
@@ -516,7 +516,7 @@ export default function Home() {
                   <div className="mb-4 text-4xl">✳</div>
 
                   <h3 className="text-xl font-black">
-                    It's quiet in here.
+                    It&apos;s quiet in here.
                   </h3>
 
                   <p className="mx-auto mb-6 mt-2 max-w-md text-sm text-[var(--muted)]">
@@ -616,7 +616,7 @@ export default function Home() {
               !hasMore &&
               allPosts.length > 0 && (
                 <p className="mt-8 text-center text-xs font-medium text-[var(--muted)]">
-                  You've reached the end of the feed.
+                  You&apos;ve reached the end of the feed.
                 </p>
               )}
 
