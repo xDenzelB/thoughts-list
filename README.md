@@ -1,34 +1,210 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Thoughts List 💭
+
+### Think. Share. Connect.
+
+Thoughts List is a modern social platform built to give people a place to share their ideas, express themselves, and connect through conversation.
+
+Users can create an account, publish thoughts, interact with other people, follow profiles, and participate in discussions through comments and likes.
+
+The project was built to explore full-stack web development, authentication, real-time database interactions, responsive UI design, and modern React development.
+
+**Live Application:** [Visit Thoughts List](https://zingy-conkies-81e555.netlify.app/)
+
+---
+
+## Features
+
+### User Authentication
+- Google authentication with Firebase.
+- Email and password registration and login.
+- Individual user accounts and profiles.
+
+### Social Feed
+- Public feed displaying community thoughts.
+- Search thoughts by content or username.
+- Sort posts by newest or oldest.
+- Following feed to see posts from followed users.
+- Paginated feed loading for improved performance.
+
+### Thought Management
+- Create, edit, and delete thoughts.
+- 280-character post limit.
+- Individual pages for each thought.
+- Comment on posts and participate in discussions.
+
+### Social Interactions
+- Like and unlike thoughts.
+- Follow and unfollow users.
+- Live follower and following counts.
+- Notifications for new followers, likes, and comments.
+- Unread notification indicators.
+
+### User Profiles
+- Public user profiles.
+- Custom usernames and biographies.
+- Profile picture support through image URLs.
+- Profile editing.
+- Account creation dates.
+
+### User Experience
+- Responsive design for desktop, tablet, and mobile.
+- Light and dark mode.
+- Custom navigation and interactive components.
+- Consistent styling and reusable UI components.
+- Fallback profile images for unavailable avatar URLs.
+
+---
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js | React framework and application routing |
+| React | Component-based user interface |
+| JavaScript | Application logic |
+| Tailwind CSS | Responsive styling |
+| Firebase Authentication | User authentication |
+| Cloud Firestore | Database and application data |
+| React Firebase Hooks | Firebase authentication state |
+| Next Themes | Light and dark theme management |
+| React Icons | Interface icons |
+| React Toastify | User feedback and notifications |
+| Netlify | Application deployment |
+| Git & GitHub | Version control and source management |
+
+---
+
+## Application Architecture
+
+The application uses the Next.js Pages Router and Firebase as its backend infrastructure.
+
+### Database Structure
+
+The Firestore database is organized around the following collections:
+
+- `users` — User profiles and account information.
+- `posts` — User-created thoughts and comments.
+- `follows` — Relationships between users.
+- `likes` — Individual post likes.
+- `notifications` — User activity notifications.
+
+### Authentication Flow
+
+Firebase Authentication handles account registration and login. Authenticated users can create and manage their own content, interact with other users, and access personalized features.
+
+### Data Management
+
+Cloud Firestore stores application data and supports real-time updates where needed, including the main feed and notification experience. Other data, such as profile and dashboard information, is fetched when needed to reduce persistent database listeners.
+
+---
 
 ## Getting Started
 
-First, run the development server:
+Follow these instructions to run the project locally.
+
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+- A Firebase project
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/xDenzelB/thoughts-list.git
+```
+
+### 2. Navigate into the project
+
+```bash
+cd thoughts-list
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure Firebase
+
+Create a `.env.local` file in the root directory and add your Firebase configuration:
+
+```env
+NEXT_PUBLIC_API_KEY=your_api_key
+NEXT_PUBLIC_AUTH_DOMAIN=your_auth_domain
+NEXT_PUBLIC_PROJECT_ID=your_project_id
+NEXT_PUBLIC_STORAGE_BUCKET=your_storage_bucket
+NEXT_PUBLIC_MESSAGING_SENDER_ID=your_messaging_sender_id
+NEXT_PUBLIC_APP_ID=your_app_id
+```
+
+Make sure these values come from your Firebase project settings.
+
+**Important:** Never commit your `.env.local` file or private credentials to GitHub.
+
+### 5. Start the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+---
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+## Project Goals & Learning
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+Thoughts List was developed as a hands-on project to strengthen practical full-stack development skills.
 
-## Learn More
+Key areas explored throughout development:
 
-To learn more about Next.js, take a look at the following resources:
+- Building reusable React components.
+- Managing application state and authentication.
+- Integrating Firebase Authentication and Cloud Firestore.
+- Implementing CRUD functionality.
+- Designing database relationships for social interactions.
+- Developing notification systems.
+- Implementing pagination and reducing unnecessary database listeners.
+- Creating responsive interfaces with Tailwind CSS.
+- Managing application themes.
+- Debugging and resolving production build issues.
+- Deploying and maintaining a production application.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The project emphasizes building practical features while maintaining a clean, maintainable, and scalable codebase.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Future Improvements
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Potential features and improvements include:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- Direct messaging between users.
+- Image uploads and Firebase Storage integration.
+- Enhanced profile customization.
+- Improved notification preferences.
+- Additional feed personalization.
+- Expanded search and discovery functionality.
+- Further performance and accessibility improvements.
+
+---
+
+## Author
+
+**Denzel Bartolaba**
+
+Full-stack development enthusiast interested in building practical, user-focused applications and exploring modern web technologies.
+
+- GitHub: [@xDenzelB](https://github.com/xDenzelB)
+- Portfolio: [denzelbartolaba.com](https://denzelbartolaba.com)
+
+---
+
+## License
+
+This project is currently available for demonstration and portfolio purposes. No formal open-source license has been specified.
+
+---
+
+**Built with curiosity, creativity, and a love for development.** 💭
