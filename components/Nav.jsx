@@ -1,11 +1,11 @@
 
 
-import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useRouter } from 'next/router';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { signOut } from 'firebase/auth';
+
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { signOut } from "firebase/auth";
 
 import {
   collection,
@@ -15,10 +15,10 @@ import {
   onSnapshot,
   doc,
   updateDoc,
-} from 'firebase/firestore';
+} from "firebase/firestore";
 
-import { auth, db } from '../utils/firebase';
-import ThemeSwitcher from './ThemeSwitcher';
+import { auth, db } from "../utils/firebase";
+import ThemeSwitcher from "./ThemeSwitcher";
 
 export default function Navigation() {
   const [user, loading] = useAuthState(auth);
@@ -51,18 +51,20 @@ export default function Navigation() {
     };
 
     const handleEscape = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setMenuOpen(false);
         setNotificationsOpen(false);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
@@ -86,14 +88,14 @@ export default function Navigation() {
 
     const notificationsRef = collection(
       db,
-      'notifications',
+      "notifications",
       user.uid,
-      'items'
+      "items"
     );
 
     const notificationsQuery = query(
       notificationsRef,
-      orderBy('createdAt', 'desc'),
+      orderBy("createdAt", "desc"),
       limit(20)
     );
 
@@ -110,7 +112,7 @@ export default function Navigation() {
         setNotificationsLoading(false);
       },
       (error) => {
-        console.error('Notification listener error:', error);
+        console.error("Notification listener error:", error);
         setNotificationsLoading(false);
       }
     );
@@ -128,7 +130,7 @@ export default function Navigation() {
       setMenuOpen(false);
       setNotificationsOpen(false);
     } catch (error) {
-      console.error('Sign out error:', error);
+      console.error("Sign out error:", error);
     }
   };
 
@@ -138,9 +140,9 @@ export default function Navigation() {
       if (!notification.read) {
         const notificationRef = doc(
           db,
-          'notifications',
+          "notifications",
           user.uid,
-          'items',
+          "items",
           notification.id
         );
 
@@ -151,97 +153,93 @@ export default function Navigation() {
 
       setNotificationsOpen(false);
 
-      if (notification.type === 'follow') {
+      if (notification.type === "follow") {
         router.push(`/profile/${notification.actorUid}`);
       } else if (
-        ['like', 'comment'].includes(notification.type) &&
+        ["like", "comment"].includes(notification.type) &&
         notification.postId
       ) {
         router.push(`/${notification.postId}`);
       }
     } catch (error) {
-      console.error('Unable to open notification:', error);
+      console.error("Unable to open notification:", error);
     }
   };
 
   const getNotificationText = (notification) => {
-    if (notification.type === 'follow') {
-      return 'started following you';
+    if (notification.type === "follow") {
+      return "started following you";
     }
 
-    if (notification.type === 'like') {
-      return 'liked your thought';
+    if (notification.type === "like") {
+      return "liked your thought";
     }
 
-    if (notification.type === 'comment') {
-      return 'commented on your thought';
+    if (notification.type === "comment") {
+      return "commented on your thought";
     }
 
-    return 'interacted with you';
+    return "interacted with you";
   };
 
   const formatNotificationDate = (timestamp) => {
-    if (!timestamp) return 'Just now';
+    if (!timestamp) return "Just now";
 
     const date = timestamp.toDate
       ? timestamp.toDate()
       : new Date(timestamp);
 
+    if (Number.isNaN(date.getTime())) return "Just now";
+
     return date.toLocaleString([], {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--background)]/90 shadow-sm backdrop-blur-xl">
-      <nav className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[72px] sm:gap-3 sm:px-6 lg:px-8">
 
         {/* Branding */}
-   
+        <Link
+          href="/"
+          className="group flex min-w-0 shrink items-center gap-2 sm:gap-2.5"
+          aria-label="Thoughts List home"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] shadow-sm transition-transform duration-200 group-hover:-rotate-6 sm:h-11 sm:w-11">
+            <svg
+              viewBox="0 0 40 40"
+              fill="none"
+              className="h-6 w-6 text-white sm:h-7 sm:w-7"
+              aria-hidden="true"
+            >
+              <path
+                d="M20 6C12.3 6 6 11.5 6 18.3c0 5.2 3.7 9.6 9 11.4l-1 6.3 8.1-5.5c7.5-.8 12.9-5.8 12.9-12.2C35 11.5 28.3 6 20 6Z"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
 
-<Link
-  href="/"
-  className="group flex shrink-0 items-center gap-2.5"
-  aria-label="Thoughts List home"
->
-  {/* Brand icon */}
-  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] shadow-sm transition-transform duration-200 group-hover:-rotate-6 sm:h-11 sm:w-11">
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      className="h-7 w-7 text-white"
-      aria-hidden="true"
-    >
-      <path
-        d="M20 6C12.3 6 6 11.5 6 18.3c0 5.2 3.7 9.6 9 11.4l-1 6.3 8.1-5.5c7.5-.8 12.9-5.8 12.9-12.2C35 11.5 28.3 6 20 6Z"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  </div>
-
-  {/* Brand wordmark */}
-  <span className="text-lg font-black tracking-[-0.06em] text-[var(--foreground)] sm:text-xl">
-    THOUGHTS<span className="text-[var(--accent)]">.</span>
-  </span>
-</Link>
-
-
+          <span className="truncate text-base font-black tracking-[-0.06em] text-[var(--foreground)] sm:text-xl">
+            THOUGHTS<span className="text-[var(--accent)]">.</span>
+          </span>
+        </Link>
 
         {/* Navigation actions */}
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3 md:gap-5">
 
           <Link
             href="/"
             className={`hidden rounded-lg px-3 py-2 text-sm font-bold transition hover:bg-[var(--surface)] hover:text-[var(--accent)] sm:block ${
-              router.pathname === '/'
-                ? 'text-[var(--accent)]'
-                : 'text-[var(--muted)]'
+              router.pathname === "/"
+                ? "text-[var(--accent)]"
+                : "text-[var(--muted)]"
             }`}
           >
             Explore
@@ -252,7 +250,7 @@ export default function Navigation() {
           {!loading && !user && (
             <Link
               href="/auth/login"
-              className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--accent-hover)] sm:px-5 sm:py-3 sm:text-sm"
+              className="flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent)] px-3 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[var(--accent-hover)] sm:px-5 sm:py-3 sm:text-sm"
             >
               Join Now
             </Link>
@@ -263,7 +261,7 @@ export default function Navigation() {
               {/* Create post */}
               <Link
                 href="/post"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-3 py-2.5 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--accent-hover)] sm:px-4 sm:py-3 sm:text-sm"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[var(--accent-hover)] sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
               >
                 <span className="text-lg leading-none">+</span>
                 <span className="hidden sm:inline">Post Thoughts</span>
@@ -281,10 +279,10 @@ export default function Navigation() {
                   aria-label={`Notifications, ${unreadCount} unread`}
                   aria-expanded={notificationsOpen}
                   aria-haspopup="true"
-                  className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     notificationsOpen
-                      ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]'
-                      : 'border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]'
+                      ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]"
+                      : "border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
                   }`}
                 >
                   <svg
@@ -309,16 +307,16 @@ export default function Navigation() {
 
                   {unreadCount > 0 && (
                     <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--background)] bg-[var(--accent)] px-1 text-[10px] font-black text-white">
-                      {unreadCount > 99 ? '99+' : unreadCount}
+                      {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}
                 </button>
 
                 {notificationsOpen && (
-                  <div className="absolute right-0 mt-3 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+                  <div className="absolute right-0 z-50 mt-3 w-[min(360px,calc(100vw-16px))] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
 
-                    <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-                      <div>
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-4 sm:px-5">
+                      <div className="min-w-0">
                         <h2 className="text-sm font-black text-[var(--foreground)]">
                           Notifications
                         </h2>
@@ -327,12 +325,12 @@ export default function Navigation() {
                         </p>
                       </div>
 
-                      <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-[10px] font-black text-[var(--accent)]">
+                      <span className="shrink-0 rounded-full bg-[var(--accent)]/10 px-3 py-1 text-[10px] font-black text-[var(--accent)]">
                         {unreadCount} unread
                       </span>
                     </div>
 
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="max-h-[min(65vh,400px)] overflow-y-auto overscroll-contain">
                       {notificationsLoading ? (
                         <p className="p-8 text-center text-sm text-[var(--muted)]">
                           Loading notifications...
@@ -353,26 +351,26 @@ export default function Navigation() {
                             type="button"
                             key={notification.id}
                             onClick={() => openNotification(notification)}
-                            className={`flex w-full items-start gap-3 border-b border-[var(--border)] px-4 py-4 text-left transition hover:bg-[var(--background)] ${
+                            className={`flex min-h-16 w-full items-start gap-3 border-b border-[var(--border)] px-3 py-4 text-left transition hover:bg-[var(--background)] sm:px-4 ${
                               !notification.read
-                                ? 'bg-[var(--accent)]/[0.06]'
-                                : ''
+                                ? "bg-[var(--accent)]/[0.06]"
+                                : ""
                             }`}
                           >
                             <img
                               src={
                                 notification.actorAvatar ||
-                                '/default-avatar.png'
+                                "/default-avatar.png"
                               }
                               alt=""
                               className="h-10 w-10 shrink-0 rounded-full border border-[var(--border)] object-cover"
                             />
 
                             <span className="min-w-0 flex-1">
-                              <span className="block text-sm leading-relaxed text-[var(--foreground)]">
+                              <span className="block break-words text-sm leading-relaxed text-[var(--foreground)]">
                                 <strong className="font-extrabold">
-                                  {notification.actorName || 'Someone'}
-                                </strong>{' '}
+                                  {notification.actorName || "Someone"}
+                                </strong>{" "}
                                 {getNotificationText(notification)}
                               </span>
 
@@ -407,23 +405,23 @@ export default function Navigation() {
                   aria-haspopup="true"
                   className={`rounded-full p-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     menuOpen
-                      ? 'ring-2 ring-[var(--accent)]'
-                      : 'ring-2 ring-transparent hover:ring-[var(--accent)]'
+                      ? "ring-2 ring-[var(--accent)]"
+                      : "ring-2 ring-transparent hover:ring-[var(--accent)]"
                   }`}
                 >
                   <img
-                    src={user.photoURL || '/default-avatar.png'}
-                    alt={user.displayName || 'Your profile'}
+                    src={user.photoURL || "/default-avatar.png"}
+                    alt={user.displayName || "Your profile"}
                     className="h-9 w-9 rounded-full border border-[var(--border)] object-cover sm:h-10 sm:w-10"
                   />
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-3 w-60 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+                  <div className="absolute right-0 z-50 mt-3 w-[min(240px,calc(100vw-16px))] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
 
                     <div className="border-b border-[var(--border)] px-4 py-4">
                       <p className="truncate text-sm font-black text-[var(--foreground)]">
-                        {user.displayName || 'Your Account'}
+                        {user.displayName || "Your Account"}
                       </p>
                       <p className="mt-1 truncate text-xs text-[var(--muted)]">
                         {user.email}
@@ -434,7 +432,7 @@ export default function Navigation() {
                       <Link
                         href={`/profile/${user.uid}`}
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--background)] hover:text-[var(--accent)]"
+                        className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--background)] hover:text-[var(--accent)]"
                       >
                         <span>◉</span>
                         My Profile
@@ -443,7 +441,7 @@ export default function Navigation() {
                       <Link
                         href="/dashboard"
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--background)] hover:text-[var(--accent)]"
+                        className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--background)] hover:text-[var(--accent)]"
                       >
                         <span>▦</span>
                         Dashboard
@@ -452,7 +450,7 @@ export default function Navigation() {
                       <Link
                         href="/profile/edit"
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--background)] hover:text-[var(--accent)]"
+                        className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--background)] hover:text-[var(--accent)]"
                       >
                         <span>⚙</span>
                         Edit Profile
@@ -463,7 +461,7 @@ export default function Navigation() {
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold text-red-500 transition hover:bg-red-500/10"
+                        className="min-h-11 w-full rounded-xl px-3 py-3 text-left text-sm font-bold text-red-500 transition hover:bg-red-500/10"
                       >
                         Sign Out
                       </button>
